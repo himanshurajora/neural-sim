@@ -187,3 +187,11 @@ trainButton.addEventListener("click", () => {
   trainButton.disabled = true;
   trainChunk();
 });
+
+// ---------- Step 5: predicting a hand-drawn image ----------
+
+document.getElementById("predict").addEventListener("click", () => {
+  const output = forward(getDrawnPixels());
+  document.getElementById("result").textContent =
+    (output > 0.5 ? "true" : "false") + "   (output " + output.toFixed(3) + ")";
+});
