@@ -26,6 +26,14 @@
         <button id="learn">Learn from this example</button>
       </section>
     </main>
+    <h2>Loss during training</h2>
+    <canvas id="lossChart"></canvas>
+    <h2>What each hidden neuron learned</h2>
+    <canvas id="weights"></canvas>
+    <p>
+      Red: ink at this pixel pushes the answer toward "zero". Blue: it pushes
+      toward "not a zero".
+    </p>
     <script src="canvas.js"></script>
     <script src="index.js"></script>
   </body>

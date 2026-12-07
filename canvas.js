@@ -128,3 +128,106 @@ drawCanvas.addEventListener("pointercancel", stopDrawing);
 
 document.getElementById("clear").addEventListener("click", clearDrawing);
 clearDrawing();
+
+// ----- training visualisation -----
+
+// Prepare a canvas of a given size in screen pixels, sharp on any display.
+function setupCanvas(id, width, height, pixelated) {
+  const canvas = document.getElementById(id);
+  const ratio = pixelated ? 1 : (window.devicePixelRatio || 1);
+  const zoom = pixelated ? 2 : 1;
+  canvas.width = width * ratio;
+  canvas.height = height * ratio;
+  canvas.style.width = width * zoom + "px";
+  canvas.style.height = height * zoom + "px";
+  canvas.style.background = "#fff";
+  if (pixelated) canvas.style.imageRendering = "pixelated";
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio, ratio);
+  return ctx;
+}
+
+const CHART_W = 536, CHART_H = 200;
+const lossCtx = setupCanvas("lossChart", CHART_W, CHART_H, false);
+const TILE_GAP = 4, TILES_PER_ROW = 4;
+const MAP_SIZE = TILES_PER_ROW * SIZE + (TILES_PER_ROW - 1) * TILE_GAP;
+const weightsCtx = setupCanvas("weights", MAP_SIZE, MAP_SIZE, true);
+
+// Line chart of the average loss. history holds one value per batch of
+// examplesPerPoint examples.
+function drawLossChart(history, examplesPerPoint) {
+  const left = 40, right = 56, top = 12, bottom = 28;
+  const plotW = CHART_W - left - right, plotH = CHART_H - top - bottom;
+  const maxLoss = 0.8;
+  const yOf = (loss) => top + plotH * (1 - Math.min(loss, maxLoss) / maxLoss);
+
+  lossCtx.fillStyle = "#fff";
+  lossCtx.fillRect(0, 0, CHART_W, CHART_H);
+  lossCtx.font = "12px system-ui, sans-serif";
+  lossCtx.textBaseline = "middle";
+  lossCtx.lineWidth = 1;
+  for (let step = 0; step <= 4; step++) {             // gridlines at 0, 0.2 ... 0.8
+    const value = step * 0.2;
+    lossCtx.strokeStyle = "#e6e6e6";
+    lossCtx.beginPath();
+    lossCtx.moveTo(left, yOf(value) + 0.5);
+    lossCtx.lineTo(left + plotW, yOf(value) + 0.5);
+    lossCtx.stroke();
+    lossCtx.fillStyle = "#666";
+    lossCtx.textAlign = "right";
+    lossCtx.fillText(value.toFixed(1), left - 8, yOf(value));
+  }
+  lossCtx.textAlign = "left";
+  lossCtx.fillText("0", left, CHART_H - 10);
+  lossCtx.textAlign = "right";
+  lossCtx.fillText((history.length * examplesPerPoint).toLocaleString() + " examples",
+    left + plotW, CHART_H - 10);
+  if (history.length === 0) return;
+
+  const xOf = (n) => left + plotW * (history.length === 1 ? 1 : n / (history.length - 1));
+  lossCtx.strokeStyle = "#257de0";
+  lossCtx.lineWidth = 2;
+  lossCtx.lineJoin = "round";
+  lossCtx.beginPath();
+  history.forEach((loss, n) => lossCtx.lineTo(xOf(n), yOf(loss)));
+  lossCtx.stroke();
+
+  const last = history[history.length - 1];           // mark and label the latest value
+  lossCtx.fillStyle = "#257de0";
+  lossCtx.beginPath();
+  lossCtx.arc(left + plotW, yOf(last), 4, 0, 2 * Math.PI);
+  lossCtx.fill();
+  lossCtx.fillStyle = "#191919";
+  lossCtx.textAlign = "left";
+  lossCtx.fillText(last.toFixed(3), left + plotW + 10, yOf(last));
+}
+
+// One tile per hidden neuron. Each pixel shows what ink at that position does to
+// the final answer through this neuron: red pushes toward "zero", blue pushes
+// toward "not a zero", light grey means no effect.
+function drawWeights(w1, w2) {
+  const hiddenCount = w2.length;
+  let biggest = 1e-9;
+  for (let j = 0; j < hiddenCount; j++) {
+    for (let i = 0; i < PIXELS; i++) {
+      biggest = Math.max(biggest, Math.abs(w1[j * PIXELS + i] * w2[j]));
+    }
+  }
+
+  const neutral = [239, 239, 239], red = [236, 70, 71], blue = [37, 125, 224];
+  for (let j = 0; j < hiddenCount; j++) {
+    const image = weightsCtx.createImageData(SIZE, SIZE);
+    for (let i = 0; i < PIXELS; i++) {
+      const value = w1[j * PIXELS + i] * w2[j] / biggest;        // -1 .. 1
+      const strength = Math.sqrt(Math.abs(value));               // lift faint values
+      const colour = value > 0 ? red : blue;
+      for (let c = 0; c < 3; c++) {
+        image.data[i * 4 + c] = neutral[c] + (colour[c] - neutral[c]) * strength;
+      }
+      image.data[i * 4 + 3] = 255;
+    }
+    weightsCtx.putImageData(image,
+      (j % TILES_PER_ROW) * (SIZE + TILE_GAP),
+      Math.floor(j / TILES_PER_ROW) * (SIZE + TILE_GAP));
+  }
+}
