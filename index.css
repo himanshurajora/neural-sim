@@ -1,0 +1,19 @@
+body {
+  font-family: system-ui, sans-serif;
+  margin: 24px;
+  background: #f3f4f6;
+  color: #1b1d22;
+}
+h1 { font-size: 22px; }
+h2 { font-size: 15px; font-weight: 600; }
+main { display: flex; flex-wrap: wrap; gap: 32px; }
+section { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+canvas {
+  width: 320px;
+  height: 320px;
+  background: #000;
+  image-rendering: pixelated;   
+}
+#draw { cursor: crosshair; touch-action: none; }
+button { font: inherit; padding: 6px 14px; cursor: pointer; }
+p { margin: 0; }
