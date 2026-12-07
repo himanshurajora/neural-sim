@@ -191,7 +191,10 @@ trainButton.addEventListener("click", () => {
 // ---------- Step 5: predicting a hand-drawn image ----------
 
 document.getElementById("predict").addEventListener("click", () => {
-  const output = forward(getDrawnPixels());
+  const pixels = getDrawnPixels();
+  const output = forward(pixels);
   document.getElementById("result").textContent =
     (output > 0.5 ? "true" : "false") + "   (output " + output.toFixed(3) + ")";
+  showPixels(pixels);                         // show what the network actually received
+  document.getElementById("sampleLabel").textContent = "Your drawing, as the network saw it";
 });
